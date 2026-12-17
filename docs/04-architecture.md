@@ -7,13 +7,16 @@ open.fifa.world.cup/
 ├── packages/
 │   ├── landing/            # Next.js 16 static export → GitHub Pages
 │   │   └── src/
-│   │       ├── app/        # routes: / + /simulation (tabbed app)
+│   │       ├── app/        # routes: / + /simulation hub
 │   │       │   └── simulation/
-│   │       │       ├── _lib/         # framework-free engine + store
-│   │       │       └── _components/  # bracket, cards, panels, nav
+│   │       │       ├── seed/         # tabbed simulator app
+│   │       │       ├── monte-carlo/  # batch simulation runner
+│   │       │       └── _components/  # views, cards, panels
 │   │       ├── components/molecules/ # marketing-site components
 │   │       ├── data/rankings.json    # committed ranking snapshot
-│   │       └── lib/seo.ts
+│   │       └── lib/                 # seo, blog, download, persistence
+│   └── simulation/         # @open.fifa.world.cup/simulation — framework-free engine
+│       └── src/            # types, rankings, engine, bracket, statistics, export
 │   └── data/               # Python pipeline (stdlib only)
 │       ├── query.py        # rankings → CSV/JSON
 │       └── scrape.py       # full FIFA API scrape → out/scrape/
@@ -25,18 +28,18 @@ open.fifa.world.cup/
 ## Layering rules
 
 ```text
-UI (_components/SimulationApp + tab views)
+UI (landing/src/app/simulation/_components — SimulationApp + tab views)
   ↓ holds tournament in React state, calls pure functions
-Engine (_lib/engine.ts, statistics.ts, random.ts; bracket.ts helpers)
+Engine (@open.fifa.world.cup/simulation: engine.ts, statistics.ts, random.ts, bracket.ts)
   ↓ reads
-Data (_lib/rankings.ts, _lib/types.ts)
+Data (packages/simulation/src/rankings.ts + types.ts)
   ↓ persists via
-IndexedDB (_lib/persistence.ts) / export (_lib/export.ts)
+IndexedDB (landing/src/lib/persistence.ts) / export (simulation/src/export.ts)
 ```
 
 - **Engine is React-free**: every function takes/returns plain `Tournament` objects; components never mutate state directly.
 - **Immutability**: `simulateMatch`/`simulateRound` return a new tournament via `structuredClone`; `SimulationApp` swaps state and persists via `saveTournament`.
-- **Module-level association registry**: `registerAssociations` / `initializeTournament` bind `ASSOCIATIONS` into the engine once per session (needed because `simulateMatch` resolves ratings from the static dataset).
+- **Explicit dataset**: engine functions take `associations` as an argument (`simulateMatch(state, id, ASSOCIATIONS)`); `ASSOCIATIONS` is exported from `@open.fifa.world.cup/simulation` alongside `RANKING_SOURCE`/`RANKING_SNAPSHOT_DATE`.
 
 ## Determinism model
 
@@ -50,4 +53,4 @@ IndexedDB (_lib/persistence.ts) / export (_lib/export.ts)
 
 ## Deployment
 
-Static export under `basePath: /open.fifa.world.cup` (production only). `/simulation` is a client component that hydrates tournament state from IndexedDB after mount — no server, no API routes, fully static-safe.
+Static export under `basePath: /open.fifa.world.cup` (production only). `/simulation` is a hub; `/simulation/seed` is the client-component app that hydrates tournament state from IndexedDB after mount, and `/simulation/monte-carlo` runs batch simulations — no server, no API routes, fully static-safe.

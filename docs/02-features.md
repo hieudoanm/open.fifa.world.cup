@@ -1,6 +1,6 @@
 # 02 — Features
 
-## Simulation engine (`src/app/simulation/_lib/`)
+## Simulation engine (`packages/simulation`)
 
 | Module | Responsibility |
 | --- | --- |
@@ -26,7 +26,7 @@ Each `Match` records: round, number, label, scheduled date/month, status (`SCHED
 
 ## UI (`packages/landing`)
 
-Single route `/simulation` (`SimulationApp`, client component) with a tab bar; each tab is a view component. Tabs deep-link via URL hash (`#bracket`, `#teams`, …).
+Two routes under `/simulation`: `/simulation/seed` (`SimulationApp`, client component) with a tab bar — each tab is a view component, deep-linkable via URL hash (`#bracket`, `#teams`, …) — and `/simulation/monte-carlo`, a batch runner that plays thousands of tournaments and reports aggregated championship odds, confederation titles, and seed survival.
 
 | Tab | View |
 | --- | --- |

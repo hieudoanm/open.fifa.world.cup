@@ -17,7 +17,7 @@
 
 ## Concrete scenarios
 
-1. **First run** — open `/simulation`, see 211 associations and 83 scheduled preliminaries; press _Simulate preliminary round_; watch winners populate the Round of 128.
+1. **First run** — open `/simulation/seed`, see 211 associations and 83 scheduled preliminaries; press _Simulate preliminary round_; watch winners populate the Round of 128.
 2. **Bracket dive** — switch to Quarter 3, find the eventual finalist's path, click their flag to open the progression panel.
 3. **Upset hunt** — finish the tournament, open Statistics, sort upsets by ranking gap, export the JSON for the biggest one.
 4. **Replay** — reload mid-tournament: IndexedDB restores exact state. _Reset tournament_ with a new seed starts a fresh edition.

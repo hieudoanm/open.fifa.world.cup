@@ -1,6 +1,6 @@
 # 05 — Data model
 
-All types live in `src/app/simulation/_lib/types.ts`.
+All types live in `packages/simulation/src/types.ts` (`@open.fifa.world.cup/simulation`).
 
 ## Association
 

@@ -22,8 +22,8 @@ import {
   exportMatchesCsv,
   exportTournamentJson,
 } from '@open.fifa.world.cup/simulation';
-import { downloadText } from '../_lib/download';
-import { loadTournament, saveTournament } from '../_lib/persistence';
+import { downloadText } from '@/lib/download';
+import { loadTournament, saveTournament } from '@/lib/persistence';
 import { randomSeedString } from '@open.fifa.world.cup/simulation';
 import { ASSOCIATIONS, RANKING_SOURCE } from '@open.fifa.world.cup/simulation';
 import { computeStatistics } from '@open.fifa.world.cup/simulation';

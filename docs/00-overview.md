@@ -13,7 +13,7 @@ It is a standalone application — it never calls the FIFA API at runtime. All 2
 | Simulator | `packages/landing` | Interactive tournament app (Next.js static export) |
 | Data pipeline | `packages/data` | FIFA API scrapers → CSV/JSON datasets |
 
-The landing page (`/`) markets the simulator; `/simulation` is the application — a single route with six tabs (dashboard, bracket, preliminary, teams, matches, statistics) deep-linkable via URL hash.
+The landing page (`/`) markets the simulator; `/simulation` is a hub linking to two modes — `/simulation/seed`, the interactive app (six hash-addressable tabs: dashboard, bracket, preliminary, teams, matches, statistics), and `/simulation/monte-carlo`, which runs thousands of full tournaments and aggregates championship odds.
 
 ## Competition format (summary)
 

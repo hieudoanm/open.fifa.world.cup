@@ -9,8 +9,8 @@
 ## Static-export constraints
 
 - No server routes, no `next/image` remote optimization assumptions — flags load directly from the FIFA CDN via `<img>`.
-- `/simulation` is a client component; IndexedDB is unavailable during prerender, so tournament hydration is deferred to a mount effect.
-- `sitemap.ts` lists `/` + `/simulation`; `robots.ts` allows all.
+- `/simulation/seed` is a client component; IndexedDB is unavailable during prerender, so tournament hydration is deferred to a mount effect.
+- `sitemap.ts` lists `/`, `/simulation`, `/simulation/seed`, `/simulation/monte-carlo`, `/blog`, and each post; `robots.ts` allows all.
 
 ## Environment
 

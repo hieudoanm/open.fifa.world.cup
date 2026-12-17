@@ -11,7 +11,7 @@ uv run python query.py --schedule <NEW_SCHEDULE_ID> --language en
 # or plain python3 — the scripts only use the stdlib
 ```
 
-Writes `out/rankings.{csv,json}` **and** `packages/landing/src/data/rankings.json`. To roll the simulator onto a new snapshot, regenerate `src/app/simulation/_lib/rankings.ts` from that JSON (same `Association` shape) and rebuild.
+Writes `out/rankings.{csv,json}` **and** `packages/landing/src/data/rankings.json`. To roll the simulator onto a new snapshot, regenerate `packages/simulation/src/rankings.ts` from that JSON (same `Association` shape) and rebuild.
 
 Ranking schedule IDs look like `FRS_Male_Football_YYYYMMDD` but only resolve for actual FIFA release dates — there is no discovery endpoint.
 

@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import type { FC, ReactNode } from 'react';
-import Footer from '@/components/molecules/Footer';
-import Navbar from '@/components/molecules/Navbar';
-import type { NavLink } from '@/components/molecules/Navbar';
+import Footer from '@/components/landing/Footer';
+import Navbar from '@/components/landing/Navbar';
+import type { NavLink } from '@/components/landing/Navbar';
 import {
   BASE_PATH,
   GITHUB_URL,

@@ -4,7 +4,12 @@ import { SITE_URL } from '@/lib/seo';
 
 export const dynamic = 'force-static';
 
-const ROUTES = ['simulation', 'blog'];
+const ROUTES = [
+  'simulation',
+  'simulation/seed',
+  'simulation/monte-carlo',
+  'blog',
+];
 
 const sitemap = (): MetadataRoute.Sitemap => [
   {

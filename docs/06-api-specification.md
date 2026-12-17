@@ -1,19 +1,19 @@
 # 06 — API specification
 
-## Simulation engine API (`_lib/`)
+## Simulation engine API (`@open.fifa.world.cup/simulation`)
 
 Pure functions; all take and return `Tournament` (immutable updates).
 
 | Function | Signature | Notes |
 | --- | --- | --- |
 | `createTournament` | `(associations, configuration?) => Tournament` | Validates 211 unique teams; allocates 83 prelims + 127 empty knockout fixtures |
-| `initializeTournament` | `(associations, configuration?) => Tournament` | Registers associations, then `createTournament` |
 | `defaultConfiguration` | `(competitionYear?, randomSeed?) => TournamentConfiguration` | Defaults: 2026, `open-world-cup-2026`, `DEFAULT_SETTINGS` |
-| `simulateMatch` | `(tournament, matchId) => Tournament` | Throws if participants missing; snapshots round; advances winner; populates bracket when prelims finish |
-| `simulateRound` | `(tournament, round?) => Tournament` | All incomplete matches in `round` (default `currentRound`) |
-| `simulateWholeTournament` | `(tournament) => Tournament` | All rounds in `ROUND_SEQUENCE` order |
+| `simulateMatch` | `(tournament, matchId, associations) => Tournament` | Throws if participants missing; snapshots round; advances winner; populates bracket when prelims finish |
+| `simulateRound` | `(tournament, associations, round?) => Tournament` | All incomplete matches in `round` (default `currentRound`) |
+| `simulateWholeTournament` | `(tournament, associations) => Tournament` | All rounds in `ROUND_SEQUENCE` order (immutable, clones per match) |
+| `simulateTournamentInPlace` | `(tournament, associations) => Tournament` | Same, but mutates the given state — used by the Monte Carlo runner |
 | `resetRound` | `(tournament, round) => Tournament` | Restores pre-round snapshot; drops later snapshots |
-| `resetTournament` | `(tournament, randomSeed?) => Tournament` | Fresh edition, same associations |
+| `resetTournament` | `(tournament, associations, randomSeed?) => Tournament` | Fresh edition, same associations |
 | `postponeMatch` / `resumePostponedMatch` | `(tournament, matchId) => Tournament` | +7 days / back to scheduled |
 | `validateTournament` | `(tournament) => ValidationResult` | §11 acceptance checks |
 | `computeStatistics` | `(tournament, associations) => TournamentStatistics` | Derived analytics |

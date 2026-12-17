@@ -6,7 +6,8 @@ Design direction: premium sports analytics — Linear-grade navigation, ESPN inf
 
 ```text
 /                      marketing home (hero → simulator tabs → format → features)
-/simulation            the application — six tabs, hash deep-links:
+/simulation            hub — two cards: seeded run vs Monte Carlo
+/simulation/seed       the seeded application — six tabs, hash deep-links:
   #overview            dashboard — metrics, calendar, current fixtures,
                        recent results, upsets, snapshot
   #bracket             128-team bracket (the hero view)
@@ -20,7 +21,7 @@ Design direction: premium sports analytics — Linear-grade navigation, ESPN inf
 
 ## Bracket visualisation
 
-- Columns = rounds (R128 → Final) computed inside `BracketView`; `_lib/bracket.ts` holds the shared leaf-range/quarter-window geometry covered by unit tests.
+- Columns = rounds (R128 → Final) computed inside `BracketView`; `packages/simulation/src/bracket.ts` holds the shared leaf-range/quarter-window geometry covered by unit tests.
 - SVG elbow connectors join each match to its two feeders (`matchNumber*2-1`, `*2` in the previous round).
 - Quarter mode slices the leaf window (0–31 / 32–63 / 64–95 / 96–127); the final spans all quarters and stays visible.
 - Team search and round filter **dim** non-matching cards rather than removing them, preserving layout.

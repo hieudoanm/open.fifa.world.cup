@@ -10,11 +10,11 @@ import {
   PiShieldCheck,
   PiTrophy,
 } from 'react-icons/pi';
-import CTA from '@/components/molecules/CTA';
-import Features from '@/components/molecules/Features';
-import Hero from '@/components/molecules/Hero';
-import SectionHead from '@/components/molecules/SectionHead';
-import Terminal from '@/components/molecules/Terminal';
+import CTA from '@/components/landing/CTA';
+import Features from '@/components/landing/Features';
+import Hero from '@/components/landing/Hero';
+import SectionHead from '@/components/landing/SectionHead';
+import Terminal from '@/components/landing/Terminal';
 
 export const metadata: Metadata = {
   title: 'Simulator',
@@ -89,7 +89,7 @@ const FormatSection: FC = () => (
         lines={[
           '$ pnpm install',
           '$ pnpm --filter @open.fifa.world.cup/landing dev',
-          '→ http://localhost:3000/open.fifa.world.cup/simulation',
+          '→ http://localhost:3000/open.fifa.world.cup/simulation/seed',
           '',
           '# or run the engine headlessly',
           '$ pnpm --filter @open.fifa.world.cup/landing test',
@@ -100,37 +100,38 @@ const FormatSection: FC = () => (
 );
 
 const SIM = '/simulation';
+const SEED = '/simulation/seed';
 
 const SIM_PAGES = [
   {
     title: 'Dashboard',
     body: 'Round progress, upcoming fixtures, recent results, upsets, and one-click round simulation.',
-    href: '/simulation',
+    href: SEED,
   },
   {
     title: 'Bracket',
     body: 'The full 128-team seeded draw in four navigable quarters, with fixed positions and live advancement.',
-    href: `${SIM}#bracket`,
+    href: `${SEED}#bracket`,
   },
   {
     title: 'Preliminary',
     body: '83 regional fixtures across six confederations plus cross-confederation play-offs.',
-    href: `${SIM}#preliminary`,
+    href: `${SEED}#preliminary`,
   },
   {
     title: 'Teams',
     body: 'All 211 associations with frozen FIFA ranks, bracket seeds, entry routes, and live status.',
-    href: `${SIM}#teams`,
+    href: `${SEED}#teams`,
   },
   {
     title: 'Match centre',
     body: 'Every fixture with scores, extra time, penalties, xG, and simulation provenance.',
-    href: `${SIM}#matches`,
+    href: `${SEED}#matches`,
   },
   {
     title: 'Statistics',
     body: 'Goal leaders, biggest wins, upsets, confederation tallies, and seed survival.',
-    href: `${SIM}#statistics`,
+    href: `${SEED}#statistics`,
   },
 ];
 

@@ -45,7 +45,9 @@ const BASE_PATH = '/open.fifa.world.cup';
 
 const PAGES = [
   { path: '/', name: 'landing' },
-  { path: '/simulation', name: 'simulator' },
+  { path: '/simulation', name: 'simulation-hub' },
+  { path: '/simulation/seed', name: 'seeded-simulator' },
+  { path: '/simulation/monte-carlo', name: 'monte-carlo' },
 ];
 
 const VIEWPORT = { width: 1600, height: 900 }; // 16:9
@@ -118,7 +120,8 @@ try {
     if (!resp || !resp.ok()) throw new Error(`${url} → HTTP ${resp?.status()}`);
     await page.waitForTimeout(400); // fonts/animations settle
     const file = `${String(i).padStart(2, '0')}-${name}.png`;
-    await page.screenshot({ path: join(SHOTS_DIR, file) });
+    // viewport-only capture: always 16:9 (1600×900 @2x), never full-page
+    await page.screenshot({ path: join(SHOTS_DIR, file), fullPage: false });
     console.log(`saved screenshots/${file} (${url})`);
   }
 

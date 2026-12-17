@@ -685,25 +685,25 @@ const ensureRoundSnapshot = (
   }
 };
 
-export const simulateMatch = (
-  input: Tournament,
-  matchIdToSimulate: string,
+const associationIndex = (
   associations: readonly Association[]
-): Tournament => {
-  const state = structuredClone(input);
+): Map<string, Association> =>
+  new Map(associations.map((association) => [association.id, association]));
+
+const simulateMatchInPlace = (
+  state: Tournament,
+  matchIdToSimulate: string,
+  associationsById: Map<string, Association>
+): void => {
   const match = state.matches[matchIdToSimulate];
   if (!match) throw new Error(`Unknown match ${matchIdToSimulate}`);
-  if (match.status === 'COMPLETED') return state;
+  if (match.status === 'COMPLETED') return;
   if (!match.homeEntryId || !match.awayEntryId) {
     throw new Error(`${match.label} does not have both participants yet`);
   }
-  ensureRoundSnapshot(input, state, match.round);
   const homeEntry = state.entries[match.homeEntryId];
   const awayEntry = state.entries[match.awayEntryId];
   if (!homeEntry || !awayEntry) throw new Error('Match participant is missing');
-  const associationsById = new Map(
-    associations.map((association) => [association.id, association])
-  );
   const homeAssociation = associationsById.get(homeEntry.associationId);
   const awayAssociation = associationsById.get(awayEntry.associationId);
   if (!homeAssociation || !awayAssociation) {
@@ -740,6 +740,23 @@ export const simulateMatch = (
     populateMainBracket(state);
   }
   refreshTournamentStatus(state);
+};
+
+export const simulateMatch = (
+  input: Tournament,
+  matchIdToSimulate: string,
+  associations: readonly Association[]
+): Tournament => {
+  const state = structuredClone(input);
+  const match = state.matches[matchIdToSimulate];
+  if (match && match.status !== 'COMPLETED') {
+    ensureRoundSnapshot(input, state, match.round);
+  }
+  simulateMatchInPlace(
+    state,
+    matchIdToSimulate,
+    associationIndex(associations)
+  );
   return state;
 };
 
@@ -764,6 +781,19 @@ export const simulateWholeTournament = (
   let state = input;
   for (const round of ROUND_SEQUENCE) {
     state = simulateRound(state, associations, round);
+  }
+  return state;
+};
+
+export const simulateTournamentInPlace = (
+  state: Tournament,
+  associations: readonly Association[]
+): Tournament => {
+  const associationsById = associationIndex(associations);
+  for (const round of ROUND_SEQUENCE) {
+    for (const id of state.rounds[round]) {
+      simulateMatchInPlace(state, id, associationsById);
+    }
   }
   return state;
 };

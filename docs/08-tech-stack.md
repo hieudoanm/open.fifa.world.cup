@@ -7,7 +7,7 @@
 | Styling       | Tailwind CSS 4.3 + DaisyUI 5.8 (`fifa-light` theme)    |
 | State         | React state in `SimulationApp` + IndexedDB persistence |
 | Icons         | react-icons (Phosphor `pi` set)                        |
-| Persistence   | IndexedDB (`_lib/persistence.ts`)                      |
+| Persistence   | IndexedDB (`src/lib/persistence.ts`)                   |
 | Data pipeline | Python 3.15 stdlib only (`urllib`, `csv`, `json`)      |
 | Tests         | Vitest 5 + Testing Library + jsdom                     |
 | Lint/format   | ESLint 10 (eslint-config-next), Prettier 3             |

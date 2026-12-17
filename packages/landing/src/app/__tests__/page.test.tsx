@@ -40,11 +40,11 @@ describe('Home page', () => {
     render(<Home />);
     expect(screen.getByRole('link', { name: /Bracket/ })).toHaveAttribute(
       'href',
-      '/simulation#bracket'
+      '/simulation/seed#bracket'
     );
     expect(screen.getByRole('link', { name: /Statistics/ })).toHaveAttribute(
       'href',
-      '/simulation#statistics'
+      '/simulation/seed#statistics'
     );
   });
 

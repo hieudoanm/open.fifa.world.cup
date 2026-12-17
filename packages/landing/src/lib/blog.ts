@@ -54,17 +54,30 @@ const parseFrontmatter = (
   const parts = raw.split('---');
   if (parts.length < 3) return { data: {}, body: raw };
   const data: Record<string, string> = {};
+  let lastKey: string | undefined;
   for (const line of parts[1].split('\n')) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     const idx = trimmed.indexOf(':');
-    if (idx === -1) continue;
-    const key = trimmed.slice(0, idx).trim();
-    const value = trimmed
-      .slice(idx + 1)
-      .trim()
-      .replace(/^['"]|['"]$/g, '');
-    data[key] = value;
+    const isKey =
+      idx > 0 && /^[A-Za-z_][\w-]*$/.test(trimmed.slice(0, idx).trim());
+    if (isKey) {
+      const key = trimmed.slice(0, idx).trim();
+      const value = trimmed
+        .slice(idx + 1)
+        .trim()
+        .replace(/^['"]|['"]$/g, '');
+      data[key] = value;
+      lastKey = key;
+    } else if (lastKey) {
+      data[lastKey] = `${data[lastKey]} ${trimmed}`;
+    }
+  }
+  for (const key of Object.keys(data)) {
+    data[key] = data[key]
+      .replace(/^['"]+|['"]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
   }
   return { data, body: parts.slice(2).join('---').replace(/^\n+/, '') };
 };
