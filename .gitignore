@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+.env*.local
+.turbo/
+.tracers/
+.tracers-cache/
+*.tsbuildinfo
+next-env.d.ts
+node_modules/

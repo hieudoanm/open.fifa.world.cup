@@ -1,0 +1,57 @@
+{
+  "name": "@open.fifa.world.cup/landing",
+  "version": "0.0.1",
+  "private": true,
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "format": "prettier --write .",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "dev": "next dev",
+    "prebuild": "rimraf .next out",
+    "build": "next build",
+    "predev": "pnpm --filter @open.fifa.world.cup/simulation build && kill-port 3000",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "e2e:screenshots": "node e2e/screenshots.mjs"
+  },
+  "dependencies": {
+    "@open.fifa.world.cup/simulation": "workspace:*",
+    "daisyui": "5.8.3",
+    "highlight.js": "11.13.0",
+    "html-to-image": "^1.11.13",
+    "marked": "18.4.2",
+    "next": "16.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/turbopack": "4.3.5",
+    "@tailwindcss/typography": "0.5.20",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.2",
+    "jsdom": "31.3.0",
+    "kill-port": "2.0.1",
+    "prettier": "3.10.3",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "rimraf": "6.1.5",
+    "tailwindcss": "4.3.5",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "author": {
+    "name": "hieudoanm",
+    "url": "https://hieudoanm.github.io"
+  },
+  "license": "MIT"
+}
