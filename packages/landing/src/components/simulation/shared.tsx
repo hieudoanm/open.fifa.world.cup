@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type {
   Association,
   Match,
+  Round,
   TournamentEntry,
 } from '@open.fifa.world.cup/simulation';
 
@@ -102,3 +103,53 @@ export const shortDate = (iso: string): string =>
 
 export const cx = (...parts: Array<string | false | undefined>): string =>
   parts.filter(Boolean).join(' ');
+
+export const FINISH_LABELS: Record<number, string> = {
+  0: 'Champion',
+  1: 'Runner-up',
+  2: 'Semi-finalist',
+  3: 'Quarter-finalist',
+  4: 'Round of 16',
+  5: 'Round of 32',
+  6: 'Round of 64',
+  7: 'Round of 128',
+  8: 'Preliminary',
+};
+
+const roundGroup = (round: Round | undefined): number => {
+  switch (round) {
+    case 'FINAL':
+      return 1;
+    case 'SEMI_FINALS':
+      return 2;
+    case 'QUARTER_FINALS':
+      return 3;
+    case 'ROUND_16':
+      return 4;
+    case 'ROUND_32':
+      return 5;
+    case 'ROUND_64':
+      return 6;
+    case 'ROUND_128':
+      return 7;
+    default:
+      return 8;
+  }
+};
+
+export const finishGroup = (
+  entry: TournamentEntry,
+  currentRound: Round
+): number => {
+  if (entry.status === 'CHAMPION') return 0;
+  if (entry.status === 'ACTIVE') return roundGroup(currentRound);
+  return roundGroup(entry.eliminatedInRound ?? 'PRELIMINARY');
+};
+
+export const finishLabel = (
+  entry: TournamentEntry,
+  currentRound: Round
+): string => {
+  if (entry.status === 'ACTIVE') return 'Active';
+  return FINISH_LABELS[finishGroup(entry, currentRound)];
+};

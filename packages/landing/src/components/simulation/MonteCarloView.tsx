@@ -2,12 +2,19 @@
 
 import { useMemo, useRef, useState } from 'react';
 import type { FC } from 'react';
-import { PiChartBar, PiPlay, PiStop, PiTrophy } from 'react-icons/pi';
+import {
+  PiChartBar,
+  PiPlay,
+  PiShuffle,
+  PiStop,
+  PiTrophy,
+} from 'react-icons/pi';
 import {
   ASSOCIATIONS,
   DEFAULT_SETTINGS,
   createTournament,
   defaultConfiguration,
+  randomSeedString,
   simulateTournamentInPlace,
 } from '@open.fifa.world.cup/simulation';
 import type {
@@ -16,7 +23,7 @@ import type {
   SimulationSettings,
   Tournament,
 } from '@open.fifa.world.cup/simulation';
-import { Flag } from './shared';
+import { FINISH_LABELS, Flag, finishGroup } from './shared';
 
 const CONFEDERATIONS: Confederation[] = [
   'UEFA',
@@ -34,6 +41,7 @@ interface MonteCarloResults {
   championCounts: Record<string, number>;
   confederationWins: Record<string, number>;
   titlesBySeed: Record<number, number>;
+  finishCounts: Record<string, Record<number, number>>;
   totalUpsets: number;
   totalGoals: number;
 }
@@ -43,6 +51,7 @@ const emptyResults = (): MonteCarloResults => ({
   championCounts: {},
   confederationWins: {},
   titlesBySeed: {},
+  finishCounts: {},
   totalUpsets: 0,
   totalGoals: 0,
 });
@@ -70,6 +79,11 @@ const accumulate = (
   for (const match of Object.values(state.matches)) {
     if (match.simulation?.upset) results.totalUpsets += 1;
     results.totalGoals += (match.homeScore ?? 0) + (match.awayScore ?? 0);
+  }
+  for (const entry of Object.values(state.entries)) {
+    const group = finishGroup(entry, state.currentRound);
+    const counts = (results.finishCounts[entry.associationId] ??= {});
+    counts[group] = (counts[group] ?? 0) + 1;
   }
 };
 
@@ -141,6 +155,25 @@ const MonteCarloView: FC = () => {
       .sort((a, b) => a.seed - b.seed);
   }, [results]);
 
+  const bestFinishes = useMemo(() => {
+    if (!results) return [];
+    return ASSOCIATIONS.map((association) => {
+      const counts = results.finishCounts[association.id] ?? {};
+      const groups = Object.keys(counts).map(Number);
+      const best = groups.length > 0 ? Math.min(...groups) : 8;
+      return {
+        association,
+        group: best,
+        times: counts[best] ?? 0,
+      };
+    }).sort(
+      (a, b) =>
+        a.group - b.group ||
+        b.times - a.times ||
+        a.association.name.localeCompare(b.association.name)
+    );
+  }, [results]);
+
   const simulations = results?.simulations ?? 0;
   const maxConfedWins = Math.max(
     1,
@@ -185,123 +218,139 @@ const MonteCarloView: FC = () => {
 
       <div className="mx-auto max-w-[1800px] space-y-6 px-4 py-6">
         <section className="border-base-300 bg-base-100 rounded-2xl border p-5">
-          <div className="flex flex-wrap items-end gap-4">
-            <label className="form-control">
-              <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                Simulations
-              </span>
-              <input
-                type="number"
-                min={1}
-                max={100000}
-                value={count}
-                disabled={running}
-                onChange={(event) => setCount(Number(event.target.value) || 0)}
-                className="input input-bordered input-sm w-32"
-              />
-            </label>
-            <label className="form-control">
-              <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                Seed prefix
-              </span>
-              <input
-                type="text"
-                value={seed}
-                disabled={running}
-                onChange={(event) => setSeed(event.target.value)}
-                className="input input-bordered input-sm w-44"
-              />
-            </label>
-            <label className="form-control">
-              <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                Realism
-              </span>
-              <select
-                className="select select-bordered select-sm w-32"
-                value={settings.realism}
-                disabled={running}
-                onChange={(event) =>
-                  setSettings((current) => ({
-                    ...current,
-                    realism: event.target
-                      .value as SimulationSettings['realism'],
-                  }))
-                }>
-                <option value="SIMPLE">Simple</option>
-                <option value="BALANCED">Balanced</option>
-                <option value="ADVANCED">Advanced</option>
-              </select>
-            </label>
-            <label className="form-control">
-              <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                Upsets
-              </span>
-              <select
-                className="select select-bordered select-sm w-28"
-                value={settings.upsetFrequency}
-                disabled={running}
-                onChange={(event) =>
-                  setSettings((current) => ({
-                    ...current,
-                    upsetFrequency: event.target
-                      .value as SimulationSettings['upsetFrequency'],
-                  }))
-                }>
-                <option value="LOW">Low</option>
-                <option value="NORMAL">Normal</option>
-                <option value="HIGH">High</option>
-              </select>
-            </label>
-            <label className="form-control">
-              <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                Home advantage
-              </span>
-              <select
-                className="select select-bordered select-sm w-28"
-                value={settings.homeAdvantage}
-                disabled={running}
-                onChange={(event) =>
-                  setSettings((current) => ({
-                    ...current,
-                    homeAdvantage: event.target
-                      .value as SimulationSettings['homeAdvantage'],
-                  }))
-                }>
-                <option value="OFF">Off</option>
-                <option value="NORMAL">Normal</option>
-                <option value="STRONG">Strong</option>
-              </select>
-            </label>
-            {running ? (
-              <button
-                type="button"
-                onClick={stop}
-                className="btn btn-neutral btn-sm">
-                <PiStop className="h-4 w-4" aria-hidden="true" />
-                Stop
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={start}
-                className="btn btn-primary btn-sm">
-                <PiPlay className="h-4 w-4" aria-hidden="true" />
-                Run Monte Carlo
-              </button>
-            )}
-            {running ? (
-              <div className="flex min-w-56 flex-1 items-center gap-3">
-                <progress
-                  className="progress progress-primary w-full"
-                  value={progress.done}
-                  max={progress.total}
-                />
-                <span className="text-base-content/60 shrink-0 text-xs tabular-nums">
-                  {progress.done.toLocaleString()} /{' '}
-                  {progress.total.toLocaleString()}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Simulations
                 </span>
-              </div>
-            ) : null}
+                <input
+                  type="number"
+                  min={1}
+                  max={100000}
+                  value={count}
+                  disabled={running}
+                  onChange={(event) =>
+                    setCount(Number(event.target.value) || 0)
+                  }
+                  className="input input-bordered input-sm w-32"
+                />
+              </label>
+              {running ? (
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="btn btn-neutral btn-sm">
+                  <PiStop className="h-4 w-4" aria-hidden="true" />
+                  Stop
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={start}
+                  className="btn btn-primary btn-sm">
+                  <PiPlay className="h-4 w-4" aria-hidden="true" />
+                  Run Monte Carlo
+                </button>
+              )}
+              {running ? (
+                <div className="flex min-w-56 flex-1 items-center gap-3">
+                  <progress
+                    className="progress progress-primary w-full"
+                    value={progress.done}
+                    max={progress.total}
+                  />
+                  <span className="text-base-content/60 shrink-0 text-xs tabular-nums">
+                    {progress.done.toLocaleString()} /{' '}
+                    {progress.total.toLocaleString()}
+                  </span>
+                </div>
+              ) : null}
+            </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Seed prefix
+                </span>
+                <input
+                  type="text"
+                  value={seed}
+                  disabled={running}
+                  onChange={(event) => setSeed(event.target.value)}
+                  className="input input-bordered input-sm w-44"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setSeed(randomSeedString())}
+                disabled={running}
+                className="btn btn-outline btn-sm">
+                <PiShuffle className="h-4 w-4" aria-hidden="true" />
+                Random
+              </button>
+            </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Realism
+                </span>
+                <select
+                  className="select select-bordered select-sm w-32"
+                  value={settings.realism}
+                  disabled={running}
+                  onChange={(event) =>
+                    setSettings((current) => ({
+                      ...current,
+                      realism: event.target
+                        .value as SimulationSettings['realism'],
+                    }))
+                  }>
+                  <option value="SIMPLE">Simple</option>
+                  <option value="BALANCED">Balanced</option>
+                  <option value="ADVANCED">Advanced</option>
+                </select>
+              </label>
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Upsets
+                </span>
+                <select
+                  className="select select-bordered select-sm w-28"
+                  value={settings.upsetFrequency}
+                  disabled={running}
+                  onChange={(event) =>
+                    setSettings((current) => ({
+                      ...current,
+                      upsetFrequency: event.target
+                        .value as SimulationSettings['upsetFrequency'],
+                    }))
+                  }>
+                  <option value="LOW">Low</option>
+                  <option value="NORMAL">Normal</option>
+                  <option value="HIGH">High</option>
+                </select>
+              </label>
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Home advantage
+                </span>
+                <select
+                  className="select select-bordered select-sm w-28"
+                  value={settings.homeAdvantage}
+                  disabled={running}
+                  onChange={(event) =>
+                    setSettings((current) => ({
+                      ...current,
+                      homeAdvantage: event.target
+                        .value as SimulationSettings['homeAdvantage'],
+                    }))
+                  }>
+                  <option value="OFF">Off</option>
+                  <option value="NORMAL">Normal</option>
+                  <option value="STRONG">Strong</option>
+                </select>
+              </label>
+            </div>
           </div>
           <p className="text-base-content/45 mt-3 mb-0 text-xs">
             Each tournament uses seed{' '}
@@ -458,6 +507,60 @@ const MonteCarloView: FC = () => {
                 </section>
               </div>
             </div>
+
+            <section className="border-base-300 bg-base-100 rounded-2xl border p-5">
+              <h2 className="m-0 text-lg font-bold">
+                Best finish across all teams
+              </h2>
+              <p className="text-base-content/50 mt-1 mb-4 text-xs">
+                The farthest round each association reached in any of the{' '}
+                {simulations.toLocaleString()} simulated tournaments, and how
+                often they got there.
+              </p>
+              <div className="max-h-[480px] overflow-y-auto">
+                <table className="table-sm table w-full">
+                  <thead>
+                    <tr>
+                      <th className="w-10">#</th>
+                      <th>Nation</th>
+                      <th>Confederation</th>
+                      <th>Best finish</th>
+                      <th className="text-right">Times achieved</th>
+                      <th className="text-right">Share</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bestFinishes.map((row, index) => (
+                      <tr key={row.association.id}>
+                        <td className="text-base-content/40 tabular-nums">
+                          {index + 1}
+                        </td>
+                        <td>
+                          <span className="flex items-center gap-2">
+                            <Flag association={row.association} />
+                            <span className="font-semibold">
+                              {row.association.name}
+                            </span>
+                          </span>
+                        </td>
+                        <td className="text-base-content/60 text-xs">
+                          {row.association.confederation}
+                        </td>
+                        <td className="font-semibold">
+                          {FINISH_LABELS[row.group]}
+                        </td>
+                        <td className="text-right tabular-nums">
+                          {row.times.toLocaleString()}
+                        </td>
+                        <td className="text-right tabular-nums">
+                          {((row.times / simulations) * 100).toFixed(1)}%
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           </>
         ) : (
           <section className="border-base-300 bg-base-100 rounded-2xl border border-dashed px-6 py-16 text-center">
@@ -471,7 +574,7 @@ const MonteCarloView: FC = () => {
             <p className="text-base-content/50 mx-auto mt-2 mb-0 max-w-md text-sm leading-6">
               {running
                 ? 'Tournaments are being played in batches. Championship odds, confederation titles, and seed survival will appear here once the run finishes.'
-                : 'Configure the run above and press Run Monte Carlo. You will get championship odds per nation, titles by confederation and bracket seed, and the true upset rate.'}
+                : 'Configure the run above and press Run Monte Carlo. You will get championship odds per nation, titles by confederation and bracket seed, the best finish of every team, and the true upset rate.'}
             </p>
           </section>
         )}
