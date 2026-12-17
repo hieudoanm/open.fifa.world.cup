@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 import type { FC } from 'react';
 import {
   PiChartBar,
@@ -42,6 +42,7 @@ interface MonteCarloResults {
   confederationWins: Record<string, number>;
   titlesBySeed: Record<number, number>;
   finishCounts: Record<string, Record<number, number>>;
+  finishSeeds: Record<string, Record<number, string[]>>;
   totalUpsets: number;
   totalGoals: number;
 }
@@ -52,6 +53,7 @@ const emptyResults = (): MonteCarloResults => ({
   confederationWins: {},
   titlesBySeed: {},
   finishCounts: {},
+  finishSeeds: {},
   totalUpsets: 0,
   totalGoals: 0,
 });
@@ -82,8 +84,12 @@ const accumulate = (
   }
   for (const entry of Object.values(state.entries)) {
     const group = finishGroup(entry, state.currentRound);
-    const counts = (results.finishCounts[entry.associationId] ??= {});
+    const assocId = entry.associationId;
+    const counts = (results.finishCounts[assocId] ??= {});
     counts[group] = (counts[group] ?? 0) + 1;
+    const seedLists = (results.finishSeeds[assocId] ??= {});
+    const list = (seedLists[group] ??= []);
+    if (list.length < 10) list.push(state.randomSeed);
   }
 };
 
@@ -92,6 +98,19 @@ const MonteCarloView: FC = () => {
   const [seed, setSeed] = useState('monte-carlo');
   const [settings, setSettings] =
     useState<SimulationSettings>(DEFAULT_SETTINGS);
+  const [bestSearch, setBestSearch] = useState('');
+  const [bestConfederation, setBestConfederation] = useState('ALL');
+  const [expandedTeam, setExpandedTeam] = useState<string>();
+  const [replay, setReplay] = useState<{
+    seed: string;
+    champion?: string;
+    runnerUp?: string;
+    semiFinalists: string[];
+    teamFinish?: string;
+    totalGoals: number;
+    upsets: number;
+  }>();
+  const templateRef = useRef<Tournament | undefined>(undefined);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [results, setResults] = useState<MonteCarloResults>();
@@ -107,6 +126,8 @@ const MonteCarloView: FC = () => {
     cancelRef.current = false;
     setRunning(true);
     setResults(undefined);
+    setExpandedTeam(undefined);
+    setReplay(undefined);
     setProgress({ done: 0, total });
 
     const aggregate = emptyResults();
@@ -114,6 +135,7 @@ const MonteCarloView: FC = () => {
       ...defaultConfiguration(2026, seed),
       settings,
     });
+    templateRef.current = template;
 
     for (let done = 0; done < total; done += SIMS_PER_CHUNK) {
       if (cancelRef.current) break;
@@ -134,6 +156,50 @@ const MonteCarloView: FC = () => {
 
   const stop = () => {
     cancelRef.current = true;
+  };
+
+  const replayRun = (runSeed: string, associationId: string) => {
+    const template = templateRef.current;
+    if (!template) return;
+    const state = structuredClone(template);
+    state.randomSeed = runSeed;
+    simulateTournamentInPlace(state, ASSOCIATIONS);
+    const nameOf = (entryId: string | undefined): string | undefined => {
+      const entry = entryId ? state.entries[entryId] : undefined;
+      return entry
+        ? associationsById.get(entry.associationId)?.name
+        : undefined;
+    };
+    const championEntry = state.championEntryId
+      ? state.entries[state.championEntryId]
+      : undefined;
+    const runnerUpEntry = Object.values(state.entries).find(
+      (entry) => entry.eliminatedInRound === 'FINAL'
+    );
+    const semiFinalists = Object.values(state.entries)
+      .filter((entry) => entry.eliminatedInRound === 'SEMI_FINALS')
+      .map((entry) => associationsById.get(entry.associationId)?.name)
+      .filter((name): name is string => Boolean(name));
+    const teamEntry = Object.values(state.entries).find(
+      (entry) => entry.associationId === associationId
+    );
+    let totalGoals = 0;
+    let upsets = 0;
+    for (const match of Object.values(state.matches)) {
+      totalGoals += (match.homeScore ?? 0) + (match.awayScore ?? 0);
+      if (match.simulation?.upset) upsets += 1;
+    }
+    setReplay({
+      seed: runSeed,
+      champion: championEntry ? nameOf(championEntry.id) : undefined,
+      runnerUp: runnerUpEntry ? nameOf(runnerUpEntry.id) : undefined,
+      semiFinalists,
+      teamFinish: teamEntry
+        ? FINISH_LABELS[finishGroup(teamEntry, state.currentRound)]
+        : undefined,
+      totalGoals,
+      upsets,
+    });
   };
 
   const champions = useMemo(() => {
@@ -173,6 +239,16 @@ const MonteCarloView: FC = () => {
         a.association.name.localeCompare(b.association.name)
     );
   }, [results]);
+
+  const visibleFinishes = useMemo(() => {
+    const normalized = bestSearch.trim().toLowerCase();
+    return bestFinishes.filter(
+      ({ association }) =>
+        (!normalized || association.name.toLowerCase().includes(normalized)) &&
+        (bestConfederation === 'ALL' ||
+          association.confederation === bestConfederation)
+    );
+  }, [bestFinishes, bestSearch, bestConfederation]);
 
   const simulations = results?.simulations ?? 0;
   const maxConfedWins = Math.max(
@@ -219,76 +295,6 @@ const MonteCarloView: FC = () => {
       <div className="mx-auto max-w-[1800px] space-y-6 px-4 py-6">
         <section className="border-base-300 bg-base-100 rounded-2xl border p-5">
           <div className="space-y-4">
-            <div className="flex flex-wrap items-end gap-4">
-              <label className="form-control">
-                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                  Simulations
-                </span>
-                <input
-                  type="number"
-                  min={1}
-                  max={100000}
-                  value={count}
-                  disabled={running}
-                  onChange={(event) =>
-                    setCount(Number(event.target.value) || 0)
-                  }
-                  className="input input-bordered input-sm w-32"
-                />
-              </label>
-              {running ? (
-                <button
-                  type="button"
-                  onClick={stop}
-                  className="btn btn-neutral btn-sm">
-                  <PiStop className="h-4 w-4" aria-hidden="true" />
-                  Stop
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={start}
-                  className="btn btn-primary btn-sm">
-                  <PiPlay className="h-4 w-4" aria-hidden="true" />
-                  Run Monte Carlo
-                </button>
-              )}
-              {running ? (
-                <div className="flex min-w-56 flex-1 items-center gap-3">
-                  <progress
-                    className="progress progress-primary w-full"
-                    value={progress.done}
-                    max={progress.total}
-                  />
-                  <span className="text-base-content/60 shrink-0 text-xs tabular-nums">
-                    {progress.done.toLocaleString()} /{' '}
-                    {progress.total.toLocaleString()}
-                  </span>
-                </div>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap items-end gap-4">
-              <label className="form-control">
-                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
-                  Seed prefix
-                </span>
-                <input
-                  type="text"
-                  value={seed}
-                  disabled={running}
-                  onChange={(event) => setSeed(event.target.value)}
-                  className="input input-bordered input-sm w-44"
-                />
-              </label>
-              <button
-                type="button"
-                onClick={() => setSeed(randomSeedString())}
-                disabled={running}
-                className="btn btn-outline btn-sm">
-                <PiShuffle className="h-4 w-4" aria-hidden="true" />
-                Random
-              </button>
-            </div>
             <div className="flex flex-wrap items-end gap-4">
               <label className="form-control">
                 <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
@@ -351,6 +357,76 @@ const MonteCarloView: FC = () => {
                 </select>
               </label>
             </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Seed prefix
+                </span>
+                <input
+                  type="text"
+                  value={seed}
+                  disabled={running}
+                  onChange={(event) => setSeed(event.target.value)}
+                  className="input input-bordered input-sm w-44"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setSeed(randomSeedString())}
+                disabled={running}
+                className="btn btn-outline btn-sm">
+                <PiShuffle className="h-4 w-4" aria-hidden="true" />
+                Random
+              </button>
+            </div>
+            <div className="flex flex-wrap items-end gap-4">
+              <label className="form-control">
+                <span className="label-text text-base-content/60 mr-2 mb-2 text-xs font-semibold">
+                  Simulations
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  max={100000}
+                  value={count}
+                  disabled={running}
+                  onChange={(event) =>
+                    setCount(Number(event.target.value) || 0)
+                  }
+                  className="input input-bordered input-sm w-32"
+                />
+              </label>
+              {running ? (
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="btn btn-neutral btn-sm">
+                  <PiStop className="h-4 w-4" aria-hidden="true" />
+                  Stop
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={start}
+                  className="btn btn-primary btn-sm">
+                  <PiPlay className="h-4 w-4" aria-hidden="true" />
+                  Run Monte Carlo
+                </button>
+              )}
+            </div>
+            {running ? (
+              <div className="flex items-center gap-3">
+                <progress
+                  className="progress progress-primary w-full"
+                  value={progress.done}
+                  max={progress.total}
+                />
+                <span className="text-base-content/60 shrink-0 text-xs tabular-nums">
+                  {progress.done.toLocaleString()} /{' '}
+                  {progress.total.toLocaleString()}
+                </span>
+              </div>
+            ) : null}
           </div>
           <p className="text-base-content/45 mt-3 mb-0 text-xs">
             Each tournament uses seed{' '}
@@ -517,6 +593,28 @@ const MonteCarloView: FC = () => {
                 {simulations.toLocaleString()} simulated tournaments, and how
                 often they got there.
               </p>
+              <div className="mb-3 flex flex-wrap items-center gap-2">
+                <input
+                  value={bestSearch}
+                  onChange={(event) => setBestSearch(event.target.value)}
+                  placeholder="Search association"
+                  className="input input-bordered input-sm bg-base-100 w-56"
+                />
+                <select
+                  value={bestConfederation}
+                  onChange={(event) => setBestConfederation(event.target.value)}
+                  className="select select-bordered select-sm bg-base-100">
+                  <option value="ALL">All confederations</option>
+                  {CONFEDERATIONS.map((value) => (
+                    <option key={value} value={value}>
+                      {value}
+                    </option>
+                  ))}
+                </select>
+                <span className="text-base-content/50 ml-auto text-xs tabular-nums">
+                  {visibleFinishes.length} of {bestFinishes.length} teams
+                </span>
+              </div>
               <div className="max-h-[480px] overflow-y-auto">
                 <table className="table-sm table w-full">
                   <thead>
@@ -530,33 +628,121 @@ const MonteCarloView: FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {bestFinishes.map((row, index) => (
-                      <tr key={row.association.id}>
-                        <td className="text-base-content/40 tabular-nums">
-                          {index + 1}
-                        </td>
-                        <td>
-                          <span className="flex items-center gap-2">
-                            <Flag association={row.association} />
-                            <span className="font-semibold">
-                              {row.association.name}
-                            </span>
-                          </span>
-                        </td>
-                        <td className="text-base-content/60 text-xs">
-                          {row.association.confederation}
-                        </td>
-                        <td className="font-semibold">
-                          {FINISH_LABELS[row.group]}
-                        </td>
-                        <td className="text-right tabular-nums">
-                          {row.times.toLocaleString()}
-                        </td>
-                        <td className="text-right tabular-nums">
-                          {((row.times / simulations) * 100).toFixed(1)}%
+                    {visibleFinishes.map((row, index) => {
+                      const runSeeds =
+                        results?.finishSeeds[row.association.id]?.[row.group] ??
+                        [];
+                      const expanded = expandedTeam === row.association.id;
+                      return (
+                        <Fragment key={row.association.id}>
+                          <tr>
+                            <td className="text-base-content/40 tabular-nums">
+                              {index + 1}
+                            </td>
+                            <td>
+                              <span className="flex items-center gap-2">
+                                <Flag association={row.association} />
+                                <span className="font-semibold">
+                                  {row.association.name}
+                                </span>
+                              </span>
+                            </td>
+                            <td className="text-base-content/60 text-xs">
+                              {row.association.confederation}
+                            </td>
+                            <td className="font-semibold">
+                              {FINISH_LABELS[row.group]}
+                            </td>
+                            <td className="text-right tabular-nums">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setExpandedTeam(
+                                    expanded ? undefined : row.association.id
+                                  );
+                                  setReplay(undefined);
+                                }}
+                                className="btn btn-ghost btn-xs">
+                                {row.times.toLocaleString()}
+                              </button>
+                            </td>
+                            <td className="text-right tabular-nums">
+                              {((row.times / simulations) * 100).toFixed(1)}%
+                            </td>
+                          </tr>
+                          {expanded ? (
+                            <tr>
+                              <td colSpan={6} className="bg-base-200/50">
+                                <div className="flex flex-wrap items-center gap-2 py-1 text-xs">
+                                  <span className="text-base-content/60">
+                                    Runs achieving this finish:
+                                  </span>
+                                  {runSeeds.map((runSeed) => (
+                                    <button
+                                      key={runSeed}
+                                      type="button"
+                                      onClick={() =>
+                                        replayRun(runSeed, row.association.id)
+                                      }
+                                      className="badge badge-outline hover:badge-primary cursor-pointer">
+                                      {runSeed}
+                                    </button>
+                                  ))}
+                                  {row.times > runSeeds.length ? (
+                                    <span className="text-base-content/40">
+                                      +
+                                      {(
+                                        row.times - runSeeds.length
+                                      ).toLocaleString()}{' '}
+                                      more
+                                    </span>
+                                  ) : null}
+                                  {replay ? (
+                                    <div className="text-base-content/70 mt-2 grid w-full gap-x-6 gap-y-1 text-xs sm:grid-cols-2 lg:grid-cols-3">
+                                      <div>
+                                        Run <code>{replay.seed}</code>
+                                      </div>
+                                      <div>
+                                        Champion:{' '}
+                                        <span className="font-bold">
+                                          {replay.champion ?? '—'}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        Runner-up: {replay.runnerUp ?? '—'}
+                                      </div>
+                                      <div>
+                                        Semi-finalists:{' '}
+                                        {replay.semiFinalists.join(', ') || '—'}
+                                      </div>
+                                      <div>
+                                        Finish in this run:{' '}
+                                        <span className="font-bold">
+                                          {replay.teamFinish ?? '—'}
+                                        </span>
+                                      </div>
+                                      <div>
+                                        {replay.totalGoals} goals ·{' '}
+                                        {replay.upsets} upsets
+                                      </div>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              </td>
+                            </tr>
+                          ) : null}
+                        </Fragment>
+                      );
+                    })}
+                    {visibleFinishes.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={6}
+                          className="text-base-content/50 py-8 text-center">
+                          No associations match the current filters.
                         </td>
                       </tr>
-                    ))}
+                    ) : null}
                   </tbody>
                 </table>
               </div>
