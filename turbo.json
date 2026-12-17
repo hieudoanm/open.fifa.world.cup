@@ -1,0 +1,68 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "globalEnv": ["BASE_PATH"],
+  "tasks": {
+    "deploy": {
+      "cache": true,
+      "dependsOn": ["build", "test", "lint"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "format": {
+      "cache": true,
+      "dependsOn": ["^format"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "build": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**",
+        "out/**",
+        "docs/**",
+        "pkg/**",
+        "build/**"
+      ]
+    },
+    "typecheck": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "check": {
+      "cache": true,
+      "dependsOn": ["^check"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "lint": {
+      "cache": true,
+      "dependsOn": ["^lint"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "test": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "test:coverage": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    },
+    "dev": {
+      "cache": true,
+      "dependsOn": ["^dev"],
+      "inputs": ["$TURBO_DEFAULT$", "!docs/**", "!images/**"],
+      "outputs": []
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[project]
+name = "open-fifa-world-cup-data"
+version = "0.0.1"
+description = "FIFA API data pipeline for open.fifa.world.cup (rankings + World Cup scrape)"
+requires-python = "==3.15.3"
+dependencies = []
+
+[dependency-groups]
+dev = []
